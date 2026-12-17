@@ -84,6 +84,75 @@ function Login() {
   );
 }
 
+type InstallEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: string }>;
+};
+
+function InstallButton() {
+  const [deferred, setDeferred] = useState<InstallEvent | null>(null);
+  const [isIos, setIsIos] = useState(false);
+  const [installed, setInstalled] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
+
+  useEffect(() => {
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    setInstalled(standalone);
+    setIsIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
+
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferred(e as InstallEvent);
+    };
+    const onInstalled = () => setInstalled(true);
+
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  if (installed) return null;
+
+  if (deferred) {
+    return (
+      <button
+        onClick={async () => {
+          await deferred.prompt();
+          setDeferred(null);
+        }}
+        className="block w-full rounded-lg bg-neutral-800 p-3 text-center font-semibold"
+      >
+        📲 Ana ekrana ekle
+      </button>
+    );
+  }
+
+  if (isIos) {
+    return (
+      <div className="space-y-2">
+        <button
+          onClick={() => setShowHelp(!showHelp)}
+          className="block w-full rounded-lg bg-neutral-800 p-3 text-center font-semibold"
+        >
+          📲 Ana ekrana ekle
+        </button>
+        {showHelp && (
+          <p className="text-sm text-neutral-400">
+            Safari&apos;de alttaki Paylaş ikonuna dokun, sonra &quot;Ana Ekrana Ekle&quot;yi seç.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  return null;
+}
+
 function Dashboard() {
   const today = ymd(new Date());
   const [loading, setLoading] = useState(true);
@@ -234,6 +303,7 @@ function Dashboard() {
       >
         Kartı paylaş
       </button>
+            <InstallButton />
       <button onClick={() => supabase.auth.signOut()} className="text-sm text-neutral-500">
         Çıkış yap
       </button>

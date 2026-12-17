@@ -169,6 +169,25 @@ function Dashboard() {
                 {err && <p className="text-red-400">{err}</p>}
       </div>
     );
+    
+      const doneCount = tasks.filter((t) => t.done).length;
+  const streak = calcStreak(doneDates);
+  const cardUrl = `/api/card?days=${daysLeft(goal.target_date)}&streak=${streak}&done=${doneCount}&title=${encodeURIComponent(goal.title)}`;
+  const allDone = tasks.length === 3 && doneCount === 3;
+
+  const shareCard = async () => {
+    try {
+      const res = await fetch(cardUrl);
+      const file = new File([await res.blob()], 'gun-karti.png', { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file] });
+      } else {
+        window.open(cardUrl, '_blank');
+      }
+    } catch {
+      // kullanıcı paylaşımı iptal etti
+    }
+  };
 
   return (
     <div className="mt-12 space-y-8">
@@ -203,13 +222,18 @@ function Dashboard() {
           </div>
         )}
       </div>
-              <a
-        href={`/api/card?days=${daysLeft(goal.target_date)}&streak=${calcStreak(doneDates)}&done=${tasks.filter((t) => t.done).length}&title=${encodeURIComponent(goal.title)}`}
-        target="_blank"
-        className="block rounded-lg bg-orange-500 p-3 text-center font-semibold text-black"
+                    {allDone && (
+        <div className="space-y-2 rounded-lg border border-orange-500 bg-orange-500/10 p-4 text-center">
+          <p className="font-semibold">🔥 Bugün 3/3 tamam! {streak} günlük seri.</p>
+          <p className="text-sm text-neutral-400">Kartını paylaş, seriyi herkes görsün.</p>
+        </div>
+      )}
+      <button
+        onClick={shareCard}
+        className="block w-full rounded-lg bg-orange-500 p-3 text-center font-semibold text-black"
       >
-        Gün kartını oluştur
-      </a>
+        Kartı paylaş
+      </button>
       <button onClick={() => supabase.auth.signOut()} className="text-sm text-neutral-500">
         Çıkış yap
       </button>

@@ -5,6 +5,7 @@ export async function GET(req: Request) {
   const days = searchParams.get('days') ?? '0';
   const streak = searchParams.get('streak') ?? '0';
   const done = searchParams.get('done') ?? '0';
+    const title = searchParams.get('title') ?? 'GERI SAYIM';
 
   return new ImageResponse(
     (
@@ -20,7 +21,7 @@ export async function GET(req: Request) {
           color: 'white',
         }}
       >
-        <div style={{ fontSize: 56, color: '#a3a3a3', display: 'flex' }}>25 YASA GERI SAYIM</div>
+        <div style={{ fontSize: 56, color: '#a3a3a3', display: 'flex' }}>{title}</div>
         <div style={{ fontSize: 420, fontWeight: 900, lineHeight: 1, display: 'flex' }}>{days}</div>
         <div style={{ fontSize: 72, color: '#a3a3a3', display: 'flex' }}>GÜN KALDI</div>
         <div style={{ fontSize: 64, color: '#fb923c', marginTop: 90, display: 'flex' }}>

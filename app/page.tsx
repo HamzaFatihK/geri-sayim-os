@@ -68,11 +68,19 @@ function Login() {
     if (error) setErr(error.message);
     else setSent(true);
   };
+    const google = () =>
+    supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    });
 
   return (
     <div className="mt-24 space-y-4">
       <h1 className="text-3xl font-bold">Geri Sayım OS</h1>
       <p className="text-neutral-400">Hedefine kalan günü say, her gün 3 iş bitir.</p>
+            <button onClick={google} className="w-full rounded-lg bg-white p-3 font-semibold text-black">
+        Google ile giriş yap
+      </button>
       {sent ? (
         <p className="text-green-400">Giriş linki mailine gönderildi.</p>
       ) : (
@@ -213,7 +221,7 @@ function Dashboard() {
         )}
       </div>
               <a
-        href={`/api/card?days=${daysLeft(goal.target_date)}&streak=${calcStreak(doneDates)}&done=${tasks.filter((t) => t.done).length}`}
+        href={`/api/card?days=${daysLeft(goal.target_date)}&streak=${calcStreak(doneDates)}&done=${tasks.filter((t) => t.done).length}&title=${encodeURIComponent(goal.title)}`}
         target="_blank"
         className="block rounded-lg bg-orange-500 p-3 text-center font-semibold text-black"
       >

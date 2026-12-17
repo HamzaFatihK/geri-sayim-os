@@ -91,7 +91,7 @@ type InstallEvent = Event & {
 
 function InstallButton() {
   const [deferred, setDeferred] = useState<InstallEvent | null>(null);
-  const [isIos, setIsIos] = useState(false);
+  const [platform, setPlatform] = useState<'ios' | 'android' | 'other'>('other');
   const [installed, setInstalled] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
 
@@ -100,7 +100,10 @@ function InstallButton() {
       window.matchMedia('(display-mode: standalone)').matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
     setInstalled(standalone);
-    setIsIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
+
+    const ua = navigator.userAgent;
+    if (/iphone|ipad|ipod/i.test(ua)) setPlatform('ios');
+    else if (/android/i.test(ua)) setPlatform('android');
 
     const onPrompt = (e: Event) => {
       e.preventDefault();
@@ -116,41 +119,34 @@ function InstallButton() {
     };
   }, []);
 
-  if (installed) return null;
+  if (installed || platform === 'other') return null;
 
-  if (deferred) {
-    return (
+  const onClick = async () => {
+    if (deferred) {
+      await deferred.prompt();
+      setDeferred(null);
+    } else {
+      setShowHelp(!showHelp);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
       <button
-        onClick={async () => {
-          await deferred.prompt();
-          setDeferred(null);
-        }}
+        onClick={onClick}
         className="block w-full rounded-lg bg-neutral-800 p-3 text-center font-semibold"
       >
         📲 Ana ekrana ekle
       </button>
-    );
-  }
-
-  if (isIos) {
-    return (
-      <div className="space-y-2">
-        <button
-          onClick={() => setShowHelp(!showHelp)}
-          className="block w-full rounded-lg bg-neutral-800 p-3 text-center font-semibold"
-        >
-          📲 Ana ekrana ekle
-        </button>
-        {showHelp && (
-          <p className="text-sm text-neutral-400">
-            Safari&apos;de alttaki Paylaş ikonuna dokun, sonra &quot;Ana Ekrana Ekle&quot;yi seç.
-          </p>
-        )}
-      </div>
-    );
-  }
-
-  return null;
+      {showHelp && (
+        <p className="text-sm text-neutral-400">
+          {platform === 'ios'
+            ? 'Safari’de alttaki Paylaş ikonuna dokun, sonra “Ana Ekrana Ekle”yi seç.'
+            : 'Tarayıcının sağ üstteki ⋮ menüsüne dokun, sonra “Uygulamayı yükle” ya da “Ana ekrana ekle”yi seç.'}
+        </p>
+      )}
+    </div>
+  );
 }
 
 function Dashboard() {

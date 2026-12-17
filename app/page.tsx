@@ -101,8 +101,8 @@ function Dashboard() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [doneDates, setDoneDates] = useState<string[]>([]);
   const [newTask, setNewTask] = useState('');
-  const [gTitle, setGTitle] = useState('25 yaşıma geri sayım');
-  const [gDate, setGDate] = useState('2029-09-20');
+  const [gTitle, setGTitle] = useState('');
+  const [gDate, setGDate] = useState('');
 
   const load = useCallback(async () => {
     const { data: g } = await supabase.from('goals').select('*').limit(1).maybeSingle();
@@ -162,6 +162,7 @@ function Dashboard() {
         <h2 className="text-2xl font-bold">Hedefini belirle</h2>
         <input
           className="w-full rounded-lg bg-neutral-900 p-3 outline-none"
+          placeholder="Hedefin (örn. 25 yaşıma geri sayım)"
           value={gTitle}
           onChange={(e) => setGTitle(e.target.value)}
         />
@@ -171,7 +172,7 @@ function Dashboard() {
           value={gDate}
           onChange={(e) => setGDate(e.target.value)}
         />
-        <button onClick={createGoal} className="w-full rounded-lg bg-white p-3 font-semibold text-black">
+        <button onClick={createGoal} disabled={!gTitle || !gDate} className="w-full rounded-lg bg-white p-3 font-semibold text-black disabled:opacity-50">
           Başlat
         </button>
                 {err && <p className="text-red-400">{err}</p>}

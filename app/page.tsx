@@ -1,0 +1,226 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabase';
+
+type Goal = { id: string; title: string; target_date: string };
+type Task = { id: string; date: string; title: string; done: boolean };
+
+const ymd = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const daysLeft = (target: string) => {
+  const [y, m, d] = target.split('-').map(Number);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  return Math.round((new Date(y, m - 1, d).getTime() - today) / 86400000);
+};
+
+const calcStreak = (doneDates: string[]) => {
+  const set = new Set(doneDates);
+  const cur = new Date();
+  if (!set.has(ymd(cur))) cur.setDate(cur.getDate() - 1);
+  let streak = 0;
+  while (set.has(ymd(cur))) {
+    streak++;
+    cur.setDate(cur.getDate() - 1);
+  }
+  return streak;
+};
+
+export default function Home() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setReady(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  if (!ready) return <main className="p-8 text-neutral-400">Yükleniyor...</main>;
+  return (
+    <main className="min-h-screen bg-neutral-950 text-white flex justify-center p-6">
+      <div className="w-full max-w-md">{session ? <Dashboard /> : <Login />}</div>
+    </main>
+  );
+}
+
+function Login() {
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  
+    const send = async () => {
+    if (busy) return;
+    setBusy(true);
+    setErr('');
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: window.location.origin },
+    });
+    setBusy(false);
+    if (error) setErr(error.message);
+    else setSent(true);
+  };
+
+  return (
+    <div className="mt-24 space-y-4">
+      <h1 className="text-3xl font-bold">Geri Sayım OS</h1>
+      <p className="text-neutral-400">Hedefine kalan günü say, her gün 3 iş bitir.</p>
+      {sent ? (
+        <p className="text-green-400">Giriş linki mailine gönderildi.</p>
+      ) : (
+        <>
+          <input
+            className="w-full rounded-lg bg-neutral-900 p-3 outline-none"
+            placeholder="email@ornek.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <button onClick={send} disabled={busy} className="w-full rounded-lg bg-white p-3 font-semibold text-black disabled:opacity-50">
+            {busy ? 'Gönderiliyor...' : 'Giriş linki gönder'}
+          </button>
+        </>
+      )}
+      {err && <p className="text-red-400">{err}</p>}
+    </div>
+  );
+}
+
+function Dashboard() {
+  const today = ymd(new Date());
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+  const [goal, setGoal] = useState<Goal | null>(null);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [doneDates, setDoneDates] = useState<string[]>([]);
+  const [newTask, setNewTask] = useState('');
+  const [gTitle, setGTitle] = useState('25 yaşıma geri sayım');
+  const [gDate, setGDate] = useState('2029-09-20');
+
+  const load = useCallback(async () => {
+    const { data: g } = await supabase.from('goals').select('*').limit(1).maybeSingle();
+    setGoal(g);
+    const { data: t } = await supabase
+      .from('daily_tasks')
+      .select('*')
+      .eq('date', today)
+      .order('created_at');
+    setTasks(t ?? []);
+    const since = ymd(new Date(Date.now() - 90 * 86400000));
+    const { data: d } = await supabase
+      .from('daily_tasks')
+      .select('date')
+      .eq('done', true)
+      .gte('date', since);
+    setDoneDates(Array.from(new Set((d ?? []).map((x) => x.date as string))));
+    setLoading(false);
+  }, [today]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+    const createGoal = async () => {
+    setErr('');
+    const { error } = await supabase.from('goals').insert({ title: gTitle, target_date: gDate });
+    if (error) {
+      setErr(error.message);
+      return;
+    }
+    load();
+  };
+
+  const addTask = async () => {
+    if (!newTask.trim() || tasks.length >= 3) return;
+    await supabase.from('daily_tasks').insert({ date: today, title: newTask.trim() });
+    setNewTask('');
+    load();
+  };
+
+  const toggle = async (t: Task) => {
+    await supabase.from('daily_tasks').update({ done: !t.done }).eq('id', t.id);
+    load();
+  };
+
+  const remove = async (t: Task) => {
+    await supabase.from('daily_tasks').delete().eq('id', t.id);
+    load();
+  };
+
+  if (loading) return <p className="mt-24 text-neutral-400">Yükleniyor...</p>;
+
+  if (!goal)
+    return (
+      <div className="mt-24 space-y-4">
+        <h2 className="text-2xl font-bold">Hedefini belirle</h2>
+        <input
+          className="w-full rounded-lg bg-neutral-900 p-3 outline-none"
+          value={gTitle}
+          onChange={(e) => setGTitle(e.target.value)}
+        />
+        <input
+          type="date"
+          className="w-full rounded-lg bg-neutral-900 p-3 outline-none"
+          value={gDate}
+          onChange={(e) => setGDate(e.target.value)}
+        />
+        <button onClick={createGoal} className="w-full rounded-lg bg-white p-3 font-semibold text-black">
+          Başlat
+        </button>
+                {err && <p className="text-red-400">{err}</p>}
+      </div>
+    );
+
+  return (
+    <div className="mt-12 space-y-8">
+      <div className="text-center">
+        <p className="text-neutral-400">{goal.title}</p>
+        <p className="text-7xl font-black">{daysLeft(goal.target_date)}</p>
+        <p className="text-neutral-400">gün kaldı</p>
+        <p className="mt-2 text-orange-400">🔥 {calcStreak(doneDates)} günlük seri</p>
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="font-semibold">Bugünün 3 işi</h2>
+        {tasks.map((t) => (
+          <div key={t.id} className="flex items-center gap-3 rounded-lg bg-neutral-900 p-3">
+            <input type="checkbox" checked={t.done} onChange={() => toggle(t)} className="h-5 w-5" />
+            <span className={`flex-1 ${t.done ? 'text-neutral-500 line-through' : ''}`}>{t.title}</span>
+            <button onClick={() => remove(t)} className="text-neutral-500">✕</button>
+          </div>
+        ))}
+        {tasks.length < 3 && (
+          <div className="flex gap-2">
+            <input
+              className="flex-1 rounded-lg bg-neutral-900 p-3 outline-none"
+              placeholder="Yeni görev"
+              value={newTask}
+              onChange={(e) => setNewTask(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && addTask()}
+            />
+            <button onClick={addTask} className="rounded-lg bg-white px-4 font-semibold text-black">
+              Ekle
+            </button>
+          </div>
+        )}
+      </div>
+              <a
+        href={`/api/card?days=${daysLeft(goal.target_date)}&streak=${calcStreak(doneDates)}&done=${tasks.filter((t) => t.done).length}`}
+        target="_blank"
+        className="block rounded-lg bg-orange-500 p-3 text-center font-semibold text-black"
+      >
+        Gün kartını oluştur
+      </a>
+      <button onClick={() => supabase.auth.signOut()} className="text-sm text-neutral-500">
+        Çıkış yap
+      </button>
+    </div>
+  );
+}

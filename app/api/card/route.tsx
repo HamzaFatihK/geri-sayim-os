@@ -57,8 +57,8 @@ export async function GET(req: Request) {
         </div>
         <div style={{ fontSize: 44, color: '#737373', marginTop: 160, display: 'flex' }}>
           youtube @hamzafatihk
-          tiktok @hamzafatihk
-          instagram @hamzafatih_k
+          \n tiktok @hamzafatihk
+          \n instagram @hamzafatih_k
         </div>
       </div>
     ),

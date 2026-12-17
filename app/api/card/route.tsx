@@ -55,11 +55,20 @@ export async function GET(req: Request) {
             {`${streak} gün seri  |  bugün ${done}/3`}
           </div>
         </div>
-        <div style={{ fontSize: 44, color: '#737373', marginTop: 160, display: 'flex' }}>
-          youtube @hamzafatihk
-          \n tiktok @hamzafatihk
-          \n instagram @hamzafatih_k
-        </div>
+        <div
+  style={{
+    fontSize: 44,
+    color: '#737373',
+    marginTop: 160,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 12, // Satırlar arası boşluk (istersen değiştirebilir veya silebilirsin)
+  }}
+>
+  <span>youtube @hamzafatihk</span>
+  <span>tiktok @hamzafatihk</span>
+  <span>instagram @hamzafatih_k</span>
+</div>
       </div>
     ),
     {

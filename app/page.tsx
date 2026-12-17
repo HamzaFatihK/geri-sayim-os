@@ -243,6 +243,10 @@ function Dashboard() {
   const shareCard = async () => {
     try {
       const res = await fetch(cardUrl);
+            if (!res.ok) {
+        alert('Kart oluşturulamadı, biraz sonra tekrar dene.');
+        return;
+      }
       const file = new File([await res.blob()], 'gun-karti.png', { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] });

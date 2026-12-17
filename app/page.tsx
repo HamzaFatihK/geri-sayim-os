@@ -51,51 +51,34 @@ export default function Home() {
 }
 
 function Login() {
-  const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
-  const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  
-    const send = async () => {
+  const [err, setErr] = useState('');
+
+  const google = async () => {
     if (busy) return;
     setBusy(true);
     setErr('');
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: window.location.origin },
-    });
-    setBusy(false);
-    if (error) setErr(error.message);
-    else setSent(true);
-  };
-    const google = () =>
-    supabase.auth.signInWithOAuth({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: window.location.origin },
     });
+    if (error) {
+      setErr(error.message);
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="mt-24 space-y-4">
       <h1 className="text-3xl font-bold">Geri Sayım OS</h1>
       <p className="text-neutral-400">Hedefine kalan günü say, her gün 3 iş bitir.</p>
-            <button onClick={google} className="w-full rounded-lg bg-white p-3 font-semibold text-black">
-        Google ile giriş yap
+      <button
+        onClick={google}
+        disabled={busy}
+        className="w-full rounded-lg bg-white p-3 font-semibold text-black disabled:opacity-50"
+      >
+        {busy ? 'Yönlendiriliyor...' : 'Google ile giriş yap'}
       </button>
-      {sent ? (
-        <p className="text-green-400">Giriş linki mailine gönderildi.</p>
-      ) : (
-        <>
-          <input
-            className="w-full rounded-lg bg-neutral-900 p-3 outline-none"
-            placeholder="email@ornek.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <button onClick={send} disabled={busy} className="w-full rounded-lg bg-white p-3 font-semibold text-black disabled:opacity-50">
-            {busy ? 'Gönderiliyor...' : 'Giriş linki gönder'}
-          </button>
-        </>
-      )}
       {err && <p className="text-red-400">{err}</p>}
     </div>
   );
